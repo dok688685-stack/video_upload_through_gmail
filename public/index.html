@@ -439,34 +439,51 @@
   againBtn.addEventListener('click', reset);
   uploadBtn.addEventListener('click', () => { if (selectedFile) startUpload(selectedFile); });
 
-  function startUpload(file) {
-    const fd = new FormData();
-    fd.append('video', file);
+  async function startUpload(file) {
     uploadBtn.disabled = true;
     uploadZone.classList.add('disabled');
     hide(errorMsg, successMsg, againBtn);
     show(progressWrap);
-    progressLabel.textContent = 'Uploading…';
+    progressLabel.textContent = 'Preparing upload…';
     progressNote.textContent = 'Please keep this page open';
+    progressFill.style.width = '0%';
+    progressPct.textContent = '0%';
 
+    // Step 1: ask server for a Google Drive resumable upload URL
+    let uploadUrl;
+    try {
+      const res = await fetch('/upload-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: file.name, mimeType: file.type || 'video/mp4', size: file.size }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not get upload URL.');
+      uploadUrl = data.uploadUrl;
+    } catch (err) {
+      hide(progressWrap); uploadZone.classList.remove('disabled');
+      uploadBtn.disabled = false; showError(err.message); return;
+    }
+
+    // Step 2: upload directly from browser to Google Drive (bypasses Render timeout)
+    progressLabel.textContent = 'Uploading…';
     const xhr = new XMLHttpRequest();
     xhr.upload.addEventListener('progress', e => {
       if (!e.lengthComputable) return;
       const pct = Math.round((e.loaded / e.total) * 100);
       progressFill.style.width = pct + '%';
       progressPct.textContent = pct + '%';
-      if (pct === 100) { progressLabel.textContent = 'Transferring to Drive…'; hide(progressWrap); show(processingState); }
+      if (pct === 100) { progressLabel.textContent = 'Finalising…'; hide(progressWrap); show(processingState); }
     });
     xhr.addEventListener('load', () => {
       hide(progressWrap, processingState);
       uploadZone.classList.remove('disabled');
-      if (xhr.status === 200) {
+      if (xhr.status >= 200 && xhr.status < 300) {
         successText.textContent = '"' + file.name + '" was saved to Google Drive!';
         show(successMsg, againBtn); selectedFile = null; fileInput.value = '';
       } else {
-        let msg = 'Upload failed. Please try again.';
-        try { const d = JSON.parse(xhr.responseText); if (d.error) msg = d.error; } catch(ex){}
-        showError(msg); uploadBtn.disabled = false;
+        showError('Upload failed (status ' + xhr.status + '). Please try again.');
+        uploadBtn.disabled = false;
       }
     });
     xhr.addEventListener('error', () => {
@@ -476,8 +493,9 @@
     xhr.addEventListener('abort', () => {
       hide(progressWrap, processingState); uploadZone.classList.remove('disabled'); uploadBtn.disabled = false;
     });
-    xhr.open('POST', '/upload');
-    xhr.send(fd);
+    xhr.open('PUT', uploadUrl);
+    xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+    xhr.send(file);
   }
 
   function showError(msg) { errorText.textContent = msg; show(errorMsg); }

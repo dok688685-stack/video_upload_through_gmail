@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: jill-clips
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        sync: false          # set manually in Render dashboard to your service URL
+      - key: GOOGLE_CLIENT_ID
+        sync: false          # from Google Cloud Console → OAuth credentials
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        sync: false          # the Drive folder ID to upload into
+      - key: GOOGLE_TOKEN_JSON
+        sync: false          # paste the token JSON here after running /auth
