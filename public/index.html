@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0A0A14" />
+  <title>Jill Clips — Upload</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0A0A14;
+      --surface:   #12121F;
+      --surface2:  #1A1A2E;
+      --border:    rgba(255,255,255,0.07);
+      --border-hi: rgba(255,255,255,0.14);
+      --accent:    #6366F1;
+      --accent2:   #A855F7;
+      --grad:      linear-gradient(135deg, #6366F1 0%, #A855F7 50%, #EC4899 100%);
+      --grad-soft: linear-gradient(135deg, rgba(99,102,241,.15) 0%, rgba(168,85,247,.15) 50%, rgba(236,72,153,.15) 100%);
+      --text:      #F1F0FF;
+      --sub:       #8B8AA8;
+      --muted:     #4B4A6A;
+      --radius:    24px;
+      --radius-sm: 16px;
+      --radius-xs: 10px;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Ambient orbs */
+    body::before, body::after {
+      content: ''; position: fixed; border-radius: 50%;
+      filter: blur(80px); pointer-events: none; z-index: 0;
+    }
+    body::before {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(99,102,241,.2) 0%, transparent 70%);
+      top: -140px; left: -120px;
+    }
+    body::after {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, rgba(236,72,153,.16) 0%, transparent 70%);
+      bottom: -100px; right: -100px;
+    }
+
+    /* ── Header ── */
+    .header { text-align: center; margin-bottom: 32px; position: relative; z-index: 1; }
+
+    .logo-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border-hi);
+      border-radius: 50px; padding: 8px 18px 8px 10px; margin-bottom: 22px;
+    }
+    .logo-icon {
+      width: 34px; height: 34px; background: var(--grad);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(99,102,241,.4);
+    }
+    .logo-icon svg { width: 17px; height: 17px; color: #fff; }
+    .logo-pill span {
+      font-size: 14px; font-weight: 700;
+      background: var(--grad);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    .header h1 {
+      font-size: 38px; font-weight: 900; color: var(--text);
+      letter-spacing: -1.2px; line-height: 1.08; margin-bottom: 12px;
+    }
+    .grad-text {
+      background: var(--grad);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .header p { font-size: 15px; color: var(--sub); }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px;
+      width: 100%; max-width: 460px;
+      position: relative; z-index: 1;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.03), 0 40px 80px rgba(0,0,0,.55),
+                  inset 0 1px 0 rgba(255,255,255,.06);
+      animation: slideUp 0.5s cubic-bezier(.16,1,.3,1) both;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(32px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Upload Zone ── */
+    .upload-zone {
+      border: 1.5px dashed var(--muted); border-radius: var(--radius-sm);
+      padding: 40px 20px; text-align: center; cursor: pointer;
+      transition: border-color .25s, background .25s, transform .12s;
+      background: var(--surface2); user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      position: relative; overflow: hidden;
+    }
+    .upload-zone::before {
+      content: ''; position: absolute; inset: 0;
+      background: var(--grad-soft); opacity: 0;
+      transition: opacity .25s; border-radius: inherit;
+    }
+    .upload-zone:hover::before, .upload-zone.active::before { opacity: 1; }
+    .upload-zone:hover    { border-color: var(--accent); }
+    .upload-zone.active   { border-color: var(--accent2); transform: scale(0.987); }
+    .upload-zone.has-file { border-style: solid; border-color: rgba(99,102,241,.5); background: rgba(99,102,241,.06); }
+    .upload-zone.disabled { pointer-events: none; opacity: 0.4; }
+
+    .zone-icon {
+      width: 72px; height: 72px; margin: 0 auto 16px;
+      background: var(--grad); border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 28px rgba(99,102,241,.38);
+      position: relative; z-index: 1;
+    }
+    .zone-icon svg { width: 34px; height: 34px; color: #fff; }
+    .zone-title { font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 6px; position: relative; z-index: 1; }
+    .zone-sub   { font-size: 14px; color: var(--sub); position: relative; z-index: 1; }
+    .zone-formats {
+      display: inline-flex; gap: 6px; flex-wrap: wrap;
+      justify-content: center; margin-top: 14px; position: relative; z-index: 1;
+    }
+    .zone-formats span {
+      font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--sub); background: rgba(255,255,255,.05);
+      border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px;
+    }
+
+    #fileInput { display: none; }
+
+    /* ── File Preview ── */
+    .file-preview { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+    .file-thumb {
+      width: 52px; height: 52px; flex-shrink: 0; background: var(--grad);
+      border-radius: 14px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(99,102,241,.32);
+    }
+    .file-thumb svg { width: 24px; height: 24px; color: #fff; }
+    .file-meta { flex: 1; min-width: 0; text-align: left; }
+    .file-name { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-size { font-size: 12px; color: var(--sub); margin-top: 3px; }
+    .change-btn {
+      font-size: 12px; font-weight: 600; color: var(--accent2);
+      background: rgba(168,85,247,.12); border: 1px solid rgba(168,85,247,.25);
+      border-radius: var(--radius-xs); padding: 7px 14px; cursor: pointer; flex-shrink: 0;
+      transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent;
+    }
+    .change-btn:hover { background: rgba(168,85,247,.22); border-color: rgba(168,85,247,.5); }
+
+    /* ── Upload Button ── */
+    .upload-btn {
+      width: 100%; height: 60px; background: var(--grad);
+      color: #fff; border: none; border-radius: var(--radius-sm);
+      font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 16px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: transform .15s, box-shadow .2s, opacity .2s;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 8px 28px rgba(99,102,241,.38);
+      position: relative; overflow: hidden;
+    }
+    .upload-btn::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(rgba(255,255,255,.12), transparent); pointer-events: none;
+    }
+    .upload-btn:disabled { opacity: 0.28; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+    .upload-btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(99,102,241,.52); }
+    .upload-btn:not(:disabled):active { transform: scale(0.975); }
+    .upload-btn svg, .upload-btn span { position: relative; z-index: 1; }
+    .upload-btn svg { width: 20px; height: 20px; }
+
+    /* ── Progress ── */
+    .progress-wrap { margin-top: 20px; }
+    .progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .progress-label { font-size: 13px; font-weight: 600; color: var(--text); }
+    .progress-pct   { font-size: 13px; font-weight: 800; color: var(--accent2); }
+    .progress-bar   { height: 6px; background: rgba(255,255,255,.07); border-radius: 3px; overflow: hidden; }
+    .progress-fill  {
+      height: 100%; background: var(--grad); border-radius: 3px; width: 0%;
+      transition: width .3s ease; position: relative; overflow: hidden;
+    }
+    .progress-fill::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    .progress-note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; }
+
+    /* ── Spinner ── */
+    .processing { text-align: center; padding: 24px 0 8px; }
+    .spin-ring {
+      width: 48px; height: 48px; border: 3px solid rgba(255,255,255,.08);
+      border-top-color: var(--accent2); border-radius: 50%;
+      animation: spin .75s linear infinite; margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .processing p { font-size: 14px; font-weight: 600; color: var(--text); }
+    .processing small { font-size: 12px; color: var(--sub); display: block; margin-top: 4px; }
+
+    /* ── Status ── */
+    .status-msg {
+      margin-top: 16px; padding: 16px; border-radius: var(--radius-sm);
+      font-size: 14px; display: flex; align-items: flex-start; gap: 12px;
+      animation: fadeIn .3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+    .status-msg svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+    .status-msg.success { background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.25); color: #6EE7B7; }
+    .status-msg.error   { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.25); color: #FCA5A5; }
+    .status-msg .msg-body { flex: 1; }
+    .status-msg .msg-title { font-weight: 700; margin-bottom: 3px; }
+    .status-msg .msg-text  { font-weight: 400; font-size: 13px; line-height: 1.5; opacity: .85; }
+
+    /* ── Again button ── */
+    .again-btn {
+      width: 100%; height: 52px; background: rgba(255,255,255,.05); color: var(--text);
+      border: 1px solid var(--border-hi); border-radius: var(--radius-sm);
+      font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 12px;
+      transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent;
+    }
+    .again-btn:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.22); }
+
+    /* ── Tips ── */
+    .divider { height: 1px; background: var(--border); margin: 24px 0 20px; }
+    .tips-head { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 14px; }
+    .tip { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+    .tip-num {
+      width: 22px; height: 22px; flex-shrink: 0; background: var(--grad);
+      border-radius: 7px; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; color: #fff; margin-top: 1px;
+    }
+    .tip p { font-size: 13px; color: var(--sub); line-height: 1.55; }
+    .tip p strong { color: var(--text); font-weight: 600; }
+
+    /* ── Footer ── */
+    .footer { text-align: center; margin-top: 24px; color: var(--muted); font-size: 12px; position: relative; z-index: 1; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 400px) {
+      body { padding: 24px 12px 40px; }
+      .card { padding: 20px; }
+      .header h1 { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo-pill">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="23 7 16 12 23 17 23 7"/>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+        </svg>
+      </div>
+      <span>Video clips</span>
+    </div>
+    <h1>Drop your <span class="grad-text">clip</span> here</h1>
+    <p>Upload any video straight to Google Drive</p>
+  </div>
+
+  <div class="card">
+
+    <div class="upload-zone" id="uploadZone">
+      <div id="emptyState">
+        <div class="zone-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/>
+            <line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+          </svg>
+        </div>
+        <p class="zone-title">Tap to select a video</p>
+        <p class="zone-sub">Or drag &amp; drop your file here</p>
+        <div class="zone-formats">
+          <span>MP4</span><span>MOV</span><span>AVI</span>
+          <span>MKV</span><span>WEBM</span><span>up to 2 GB</span>
+        </div>
+      </div>
+
+      <div class="file-preview hidden" id="filePreview">
+        <div class="file-thumb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="23 7 16 12 23 17 23 7"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+        </div>
+        <div class="file-meta">
+          <div class="file-name" id="fileName">video.mp4</div>
+          <div class="file-size" id="fileSize">—</div>
+        </div>
+        <button class="change-btn" id="changeBtn">Change</button>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" accept="video/*" />
+
+    <button class="upload-btn" id="uploadBtn" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 16 12 12 8 16"/>
+        <line x1="12" y1="12" x2="12" y2="21"/>
+        <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+      </svg>
+      <span>Upload to Google Drive</span>
+    </button>
+
+    <div class="progress-wrap hidden" id="progressWrap">
+      <div class="progress-row">
+        <span class="progress-label" id="progressLabel">Uploading…</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <p class="progress-note" id="progressNote">Please keep this page open</p>
+    </div>
+
+    <div class="processing hidden" id="processingState">
+      <div class="spin-ring"></div>
+      <p>Saving to Google Drive…</p>
+      <small>Almost done — please wait</small>
+    </div>
+
+    <div class="status-msg success hidden" id="successMsg">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+      <div class="msg-body">
+        <div class="msg-title">Upload Complete!</div>
+        <div class="msg-text" id="successText">Your video has been saved to Google Drive.</div>
+      </div>
+    </div>
+
+    <div class="status-msg error hidden" id="errorMsg">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <div class="msg-body">
+        <div class="msg-title">Upload Failed</div>
+        <div class="msg-text" id="errorText">Something went wrong. Please try again.</div>
+      </div>
+    </div>
+
+    <button class="again-btn hidden" id="againBtn">↑ Upload Another Video</button>
+
+    <div class="divider"></div>
+    <p class="tips-head">How it works</p>
+    <div class="tip"><div class="tip-num">1</div><p>Select any video from your <strong>phone's gallery</strong> or camera roll</p></div>
+    <div class="tip"><div class="tip-num">2</div><p>Tap <strong>Upload to Google Drive</strong> — your clip goes to a secure folder</p></div>
+    <div class="tip"><div class="tip-num">3</div><p>Stay on this page until you see the <strong>green success message</strong></p></div>
+  </div>
+
+  <div class="footer"><p>Secured by Google Drive &nbsp;·&nbsp; &copy; 2025 Jill Clips</p></div>
+
+<script>
+(function () {
+  'use strict';
+  const uploadZone      = document.getElementById('uploadZone');
+  const fileInput       = document.getElementById('fileInput');
+  const emptyState      = document.getElementById('emptyState');
+  const filePreview     = document.getElementById('filePreview');
+  const fileName        = document.getElementById('fileName');
+  const fileSize        = document.getElementById('fileSize');
+  const changeBtn       = document.getElementById('changeBtn');
+  const uploadBtn       = document.getElementById('uploadBtn');
+  const progressWrap    = document.getElementById('progressWrap');
+  const progressFill    = document.getElementById('progressFill');
+  const progressPct     = document.getElementById('progressPct');
+  const progressLabel   = document.getElementById('progressLabel');
+  const progressNote    = document.getElementById('progressNote');
+  const processingState = document.getElementById('processingState');
+  const successMsg      = document.getElementById('successMsg');
+  const successText     = document.getElementById('successText');
+  const errorMsg        = document.getElementById('errorMsg');
+  const errorText       = document.getElementById('errorText');
+  const againBtn        = document.getElementById('againBtn');
+  let selectedFile = null;
+
+  function fmt(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+    return (b/1073741824).toFixed(2) + ' GB';
+  }
+  function hide(...els) { els.forEach(e => e.classList.add('hidden')); }
+  function show(...els) { els.forEach(e => e.classList.remove('hidden')); }
+
+  uploadZone.addEventListener('click', e => { if (e.target !== changeBtn) fileInput.click(); });
+  changeBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('active'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('active'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('active');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  function handleFile(file) {
+    if (!file.type.startsWith('video/')) { showError('Please select a video file.'); return; }
+    if (file.size > 2 * 1024 * 1024 * 1024) { showError('File too large. Max 2 GB.'); return; }
+    selectedFile = file;
+    fileName.textContent = file.name;
+    fileSize.textContent = fmt(file.size) + ' · ' + (file.type.split('/')[1] || 'video').toUpperCase();
+    hide(emptyState, successMsg, errorMsg, againBtn);
+    show(filePreview);
+    uploadZone.classList.add('has-file');
+    uploadBtn.disabled = false;
+  }
+
+  function reset() {
+    selectedFile = null; fileInput.value = '';
+    hide(filePreview, progressWrap, processingState, successMsg, errorMsg, againBtn);
+    show(emptyState);
+    uploadZone.classList.remove('has-file', 'disabled');
+    uploadBtn.disabled = true;
+    progressFill.style.width = '0%';
+    progressPct.textContent = '0%';
+  }
+
+  againBtn.addEventListener('click', reset);
+  uploadBtn.addEventListener('click', () => { if (selectedFile) startUpload(selectedFile); });
+
+  function startUpload(file) {
+    const fd = new FormData();
+    fd.append('video', file);
+    uploadBtn.disabled = true;
+    uploadZone.classList.add('disabled');
+    hide(errorMsg, successMsg, againBtn);
+    show(progressWrap);
+    progressLabel.textContent = 'Uploading…';
+    progressNote.textContent = 'Please keep this page open';
+
+    const xhr = new XMLHttpRequest();
+    xhr.upload.addEventListener('progress', e => {
+      if (!e.lengthComputable) return;
+      const pct = Math.round((e.loaded / e.total) * 100);
+      progressFill.style.width = pct + '%';
+      progressPct.textContent = pct + '%';
+      if (pct === 100) { progressLabel.textContent = 'Transferring to Drive…'; hide(progressWrap); show(processingState); }
+    });
+    xhr.addEventListener('load', () => {
+      hide(progressWrap, processingState);
+      uploadZone.classList.remove('disabled');
+      if (xhr.status === 200) {
+        successText.textContent = '"' + file.name + '" was saved to Google Drive!';
+        show(successMsg, againBtn); selectedFile = null; fileInput.value = '';
+      } else {
+        let msg = 'Upload failed. Please try again.';
+        try { const d = JSON.parse(xhr.responseText); if (d.error) msg = d.error; } catch(ex){}
+        showError(msg); uploadBtn.disabled = false;
+      }
+    });
+    xhr.addEventListener('error', () => {
+      hide(progressWrap, processingState); uploadZone.classList.remove('disabled');
+      uploadBtn.disabled = false; showError('Network error. Check your connection.');
+    });
+    xhr.addEventListener('abort', () => {
+      hide(progressWrap, processingState); uploadZone.classList.remove('disabled'); uploadBtn.disabled = false;
+    });
+    xhr.open('POST', '/upload');
+    xhr.send(fd);
+  }
+
+  function showError(msg) { errorText.textContent = msg; show(errorMsg); }
+})();
+</script>
+</body>
+</html>
